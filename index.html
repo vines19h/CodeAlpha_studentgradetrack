@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GradeTracker — Student Performance Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  /* ── Tokens ── */
+  :root {
+    --ink:      #0d1117;
+    --paper:    #f5f4f0;
+    --card:     #ffffff;
+    --border:   #e2e0da;
+    --muted:    #8b8880;
+    --accent:   #2563eb;
+    --accent-lt:#dbeafe;
+    --green:    #16a34a;
+    --green-lt: #dcfce7;
+    --amber:    #d97706;
+    --amber-lt: #fef3c7;
+    --red:      #dc2626;
+    --red-lt:   #fee2e2;
+    --purple:   #7c3aed;
+    --purple-lt:#ede9fe;
+    --radius:   10px;
+    --shadow:   0 1px 4px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.06);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 16px;
+  }
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    color: #9ca3af;
+  }
+  .dot { width:8px; height:8px; border-radius:50%; background:#22c55e; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── Layout ── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 36px 24px; }
+
+  /* ── Stats row ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent);
+  }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.amber::before { background: var(--amber); }
+  .stat-card.purple::before { background: var(--purple); }
+  .stat-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .stat-value { font-family: 'Space Mono', monospace; font-size: 2rem; font-weight: 700; line-height: 1; }
+  .stat-sub { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+
+  /* ── Main grid ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* ── Panels ── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-title {
+    font-size: .85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+
+  /* ── Form ── */
+  .form-section { padding: 20px; border-bottom: 1px solid var(--border); }
+  .form-section:last-child { border-bottom: none; }
+  .form-label { font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 6px; }
+  .input-row { display: flex; gap: 8px; }
+  input[type="text"], input[type="number"], select {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: .88rem;
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    transition: border-color .15s;
+  }
+  input:focus, select:focus { border-color: var(--accent); background: #fff; }
+  .btn {
+    border: none;
+    border-radius: 7px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: .88; }
+  .btn-sm { padding: 6px 11px; font-size: .78rem; }
+  .btn-danger { background: var(--red-lt); color: var(--red); }
+  .btn-ghost { background: var(--paper); color: var(--ink); border: 1.5px solid var(--border); }
+
+  /* ── Student list ── */
+  .student-list { max-height: 480px; overflow-y: auto; }
+  .student-item {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: background .12s;
+  }
+  .student-item:hover { background: var(--paper); }
+  .student-item.active { background: var(--accent-lt); }
+  .student-item:last-child { border-bottom: none; }
+  .avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: .85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .student-info { flex: 1; min-width: 0; }
+  .student-name { font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .student-meta { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .grade-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: .8rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+
+  /* ── Detail panel ── */
+  .detail-body { padding: 24px; }
+  .detail-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-avatar {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    display: grid; place-items: center;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  .detail-name { font-size: 1.25rem; font-weight: 700; }
+  .detail-id { font-family: 'Space Mono', monospace; font-size: .75rem; color: var(--muted); }
+  .metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .metric { text-align: center; padding: 14px; background: var(--paper); border-radius: 8px; border: 1px solid var(--border); }
+  .metric-val { font-family: 'Space Mono', monospace; font-size: 1.4rem; font-weight: 700; }
+  .metric-lbl { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-top: 4px; }
+  
+  /* ── Grade chips ── */
+  .grades-section h4 { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chip {
+    font-family: 'Space Mono', monospace;
+    font-size: .82rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .chip.A { background: var(--green-lt); border-color: #bbf7d0; color: var(--green); }
+  .chip.B { background: var(--accent-lt); border-color: #bfdbfe; color: var(--accent); }
+  .chip.C { background: var(--amber-lt); border-color: #fde68a; color: var(--amber); }
+  .chip.D { background: #ffedd5; border-color: #fed7aa; color: #ea580c; }
+  .chip.F { background: var(--red-lt); border-color: #fecaca; color: var(--red); }
+  .no-grades { color: var(--muted); font-size: .85rem; font-style: italic; padding: 12px 0; }
+
+  /* ── Bar chart ── */
+  .bar-section { margin-top: 4px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-label { font-family: 'Space Mono', monospace; font-size: .75rem; font-weight: 700; width: 22px; text-align: right; }
+  .bar-track { flex: 1; height: 10px; background: var(--paper); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 5px; transition: width .5s ease; }
+  .bar-count { font-size: .75rem; color: var(--muted); width: 18px; }
+
+  /* ── Distribution card ── */
+  .dist-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-top: 24px; }
+  .dist-title { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 16px; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--ink);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 9px;
+    font-size: .85rem;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: transform .25s ease, opacity .25s ease;
+    z-index: 999;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .empty p { font-size: .9rem; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Section title ── */
+  .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  /* ── Progress bar (overall) ── */
+  .progress-label { font-size: .75rem; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .progress-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+
+  .connection-banner {
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 10px 20px;
+    font-size: .82rem;
+    text-align: center;
+  }
+  .connection-banner.connected { background: #dcfce7; border-color: #bbf7d0; color: #14532d; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📊</div>
+    GradeTracker
+  </div>
+  <div class="header-status">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">Connecting…</span>
+  </div>
+</header>
+
+<div id="connectionBanner" class="connection-banner">
+  ⚡ Connecting to Java backend at <strong>localhost:8080</strong>…
+</div>
+
+<div class="container">
+
+  <!-- Stats Row -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Students</div>
+      <div class="stat-value" id="statTotal">—</div>
+      <div class="stat-sub">enrolled</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Class Average</div>
+      <div class="stat-value" id="statAvg">—</div>
+      <div class="stat-sub">overall GPA proxy</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">Highest Score</div>
+      <div class="stat-value" id="statHigh">—</div>
+      <div class="stat-sub">across all grades</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">Top Student</div>
+      <div class="stat-value" id="statTop" style="font-size:1.1rem;line-height:1.3">—</div>
+      <div class="stat-sub">highest average</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+
+    <!-- Left Panel -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Students</span>
+          <span id="studentCount" style="font-family:'Space Mono',monospace;font-size:.75rem;color:var(--muted)">0</span>
+        </div>
+
+        <!-- Add Student -->
+        <div class="form-section">
+          <label class="form-label">Add Student</label>
+          <div class="input-row">
+            <input type="text" id="newStudentName" placeholder="Full name…" />
+            <button class="btn btn-primary" onclick="addStudent()">Add</button>
+          </div>
+        </div>
+
+        <!-- Add Grade -->
+        <div class="form-section">
+          <label class="form-label">Add Grade</label>
+          <div class="input-row" style="margin-bottom:8px">
+            <select id="gradeStudent"></select>
+          </div>
+          <div class="input-row">
+            <input type="number" id="gradeValue" placeholder="0–100" min="0" max="100" />
+            <button class="btn btn-primary" onclick="addGrade()">Add</button>
+          </div>
+        </div>
+
+        <!-- Student List -->
+        <div class="student-list" id="studentList">
+          <div class="empty"><div class="empty-icon">🎓</div><p>No students yet.</p></div>
+        </div>
+      </div>
+
+      <!-- Distribution card -->
+      <div class="dist-card">
+        <div class="dist-title">Grade Distribution</div>
+        <div id="distChart">
+          <div class="bar-row">
+            <div class="bar-label" style="color:var(--green)">A</div>
+            <div class="bar-track"><div class="bar-fill" id="barA" style="background:var(--green);width:0%"></div></div>
+            <div class="bar-count" id="cntA">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" style="color:var(--accent)">B</div>
+            <div class="bar-track"><div class="bar-fill" id="barB" style="background:var(--accent);width:0%"></div></div>
+            <div class="bar-count" id="cntB">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" style="color:var(--amber)">C</div>
+            <div class="bar-track"><div class="bar-fill" id="barC" style="background:var(--amber);width:0%"></div></div>
+            <div class="bar-count" id="cntC">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" style="color:#ea580c">D</div>
+            <div class="bar-track"><div class="bar-fill" id="barD" style="background:#ea580c;width:0%"></div></div>
+            <div class="bar-count" id="cntD">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" style="color:var(--red)">F</div>
+            <div class="bar-track"><div class="bar-fill" id="barF" style="background:var(--red);width:0%"></div></div>
+            <div class="bar-count" id="cntF">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="panel" id="detailPanel">
+      <div class="panel-header">
+        <span class="panel-title">Student Detail</span>
+        <button class="btn btn-sm btn-danger" id="deleteBtn" style="display:none" onclick="deleteStudent()">Delete</button>
+      </div>
+      <div id="detailBody">
+        <div class="empty" style="padding:80px 24px">
+          <div class="empty-icon">👈</div>
+          <p>Select a student to view their details and grades.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+let students = [];
+let selectedId = null;
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    await loadStudents();
+    await loadSummary();
+    setConnected(true);
+  } catch(e) {
+    setConnected(false);
+  }
+}
+
+function setConnected(ok) {
+  const banner = document.getElementById('connectionBanner');
+  const dot = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  if (ok) {
+    banner.className = 'connection-banner connected';
+    banner.textContent = '✅ Connected to Java backend at localhost:8080';
+    dot.style.background = '#22c55e';
+    text.textContent = 'Backend connected';
+  } else {
+    banner.className = 'connection-banner';
+    banner.innerHTML = '⚠️ Could not reach Java backend. <strong>Start the server:</strong> <code>java -cp out com.gradetracker.Main</code>';
+    dot.style.background = '#ef4444';
+    text.textContent = 'Backend offline';
+  }
+}
+
+// ── API calls ─────────────────────────────────────────────────────────────────
+async function loadStudents() {
+  const res = await fetch(`${API}/students`);
+  students = await res.json();
+  renderStudentList();
+  renderDropdown();
+  if (selectedId) {
+    const s = students.find(x => x.id === selectedId);
+    if (s) renderDetail(s); else clearDetail();
+  }
+}
+
+async function loadSummary() {
+  const res = await fetch(`${API}/summary`);
+  const s = await res.json();
+  document.getElementById('statTotal').textContent = s.totalStudents;
+  document.getElementById('statAvg').textContent   = s.classAverage.toFixed(1);
+  document.getElementById('statHigh').textContent  = s.classHighest.toFixed(1);
+  document.getElementById('statTop').textContent   = s.topStudent || '—';
+  renderDistribution(s.gradeDistribution, s.totalStudents);
+}
+
+async function addStudent() {
+  const inp = document.getElementById('newStudentName');
+  const name = inp.value.trim();
+  if (!name) { toast('Enter a student name.'); return; }
+  try {
+    await fetch(`${API}/students`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name})
+    });
+    inp.value = '';
+    await refresh();
+    toast(`✅ Added ${name}`);
+  } catch(e) { toast('Error adding student.', true); }
+}
+
+async function addGrade() {
+  const studentId = document.getElementById('gradeStudent').value;
+  const gradeVal  = document.getElementById('gradeValue').value;
+  if (!studentId) { toast('Select a student first.'); return; }
+  if (gradeVal === '' || isNaN(gradeVal)) { toast('Enter a valid grade.'); return; }
+  const grade = parseFloat(gradeVal);
+  if (grade < 0 || grade > 100) { toast('Grade must be 0–100.'); return; }
+  try {
+    const res = await fetch(`${API}/grades`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({studentId, grade: String(grade)})
+    });
+    const updated = await res.json();
+    document.getElementById('gradeValue').value = '';
+    selectedId = studentId;
+    await refresh();
+    toast(`✅ Grade ${grade} added`);
+  } catch(e) { toast('Error adding grade.', true); }
+}
+
+async function deleteStudent() {
+  if (!selectedId) return;
+  const s = students.find(x => x.id === selectedId);
+  if (!confirm(`Delete ${s?.name}? This cannot be undone.`)) return;
+  await fetch(`${API}/students/${selectedId}`, {method:'DELETE'});
+  selectedId = null;
+  clearDetail();
+  await refresh();
+  toast('Student removed.');
+}
+
+async function refresh() {
+  await Promise.all([loadStudents(), loadSummary()]);
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+const COLORS = [
+  ['#2563eb','#dbeafe'],['#16a34a','#dcfce7'],['#7c3aed','#ede9fe'],
+  ['#d97706','#fef3c7'],['#dc2626','#fee2e2'],['#0891b2','#cffafe'],
+];
+
+function avatarColor(name) {
+  let h = 0;
+  for (let c of name) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+  return COLORS[h % COLORS.length];
+}
+
+function initials(name) {
+  return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+
+function letterClass(avg) {
+  if (avg >= 90) return 'A';
+  if (avg >= 80) return 'B';
+  if (avg >= 70) return 'C';
+  if (avg >= 60) return 'D';
+  return 'F';
+}
+
+function badgeStyle(letter) {
+  const map = {
+    A:['var(--green-lt)','#bbf7d0','var(--green)'],
+    B:['var(--accent-lt)','#bfdbfe','var(--accent)'],
+    C:['var(--amber-lt)','#fde68a','var(--amber)'],
+    D:['#ffedd5','#fed7aa','#ea580c'],
+    F:['var(--red-lt)','#fecaca','var(--red)'],
+  };
+  const [bg, border, color] = map[letter] || ['var(--paper)','var(--border)','var(--ink)'];
+  return `background:${bg};border:1.5px solid ${border};color:${color}`;
+}
+
+function renderStudentList() {
+  const el = document.getElementById('studentList');
+  document.getElementById('studentCount').textContent = students.length;
+  if (!students.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🎓</div><p>No students yet.</p></div>`;
+    return;
+  }
+  el.innerHTML = students.map(s => {
+    const [fg, bg] = avatarColor(s.name);
+    const letter = s.grades.length ? s.letterGrade : '—';
+    const active = s.id === selectedId ? ' active' : '';
+    return `
+      <div class="student-item${active}" onclick="selectStudent('${s.id}')">
+        <div class="avatar" style="background:${bg};color:${fg}">${initials(s.name)}</div>
+        <div class="student-info">
+          <div class="student-name">${s.name}</div>
+          <div class="student-meta">${s.id} · ${s.grades.length} grade${s.grades.length!==1?'s':''}</div>
+        </div>
+        ${s.grades.length ? `<div class="grade-badge" style="${badgeStyle(letter)}">${letter}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function renderDropdown() {
+  const sel = document.getElementById('gradeStudent');
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">— Select student —</option>` +
+    students.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  if (prev) sel.value = prev;
+  if (selectedId) sel.value = selectedId;
+}
+
+function selectStudent(id) {
+  selectedId = id;
+  document.getElementById('gradeStudent').value = id;
+  const s = students.find(x => x.id === id);
+  renderDetail(s);
+  renderStudentList();
+  document.getElementById('deleteBtn').style.display = 'inline-block';
+}
+
+function renderDetail(s) {
+  const [fg, bg] = avatarColor(s.name);
+  const letter = s.grades.length ? s.letterGrade : '—';
+
+  const gradeColors = s.grades.map(g => {
+    const l = letterClass(g);
+    return `<span class="chip ${l}">${g}</span>`;
+  }).join('');
+
+  const avgPct = Math.min(100, s.average);
+  const progressColor = s.average >= 80 ? 'var(--green)' : s.average >= 60 ? 'var(--amber)' : 'var(--red)';
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-body">
+      <div class="detail-header">
+        <div class="detail-avatar" style="background:${bg};color:${fg}">${initials(s.name)}</div>
+        <div>
+          <div class="detail-name">${s.name}</div>
+          <div class="detail-id">${s.id}</div>
+        </div>
+        <div style="margin-left:auto">
+          <div class="grade-badge" style="${badgeStyle(letter)};font-size:1.1rem;padding:6px 14px">${letter}</div>
+        </div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric">
+          <div class="metric-val" style="color:${progressColor}">${s.grades.length ? s.average.toFixed(1) : '—'}</div>
+          <div class="metric-lbl">Average</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val" style="color:var(--green)">${s.grades.length ? s.highest : '—'}</div>
+          <div class="metric-lbl">Highest</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val" style="color:var(--red)">${s.grades.length ? s.lowest : '—'}</div>
+          <div class="metric-lbl">Lowest</div>
+        </div>
+      </div>
+
+      ${s.grades.length ? `
+        <div class="progress-label"><span>Performance</span><span>${s.average.toFixed(1)}%</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${avgPct}%;background:${progressColor}"></div></div>
+      ` : ''}
+
+      <div class="grades-section">
+        <h4>All Grades (${s.grades.length})</h4>
+        ${s.grades.length
+          ? `<div class="chips">${gradeColors}</div>`
+          : `<div class="no-grades">No grades recorded yet.</div>`}
+      </div>
+    </div>`;
+}
+
+function clearDetail() {
+  document.getElementById('detailBody').innerHTML = `
+    <div class="empty" style="padding:80px 24px">
+      <div class="empty-icon">👈</div>
+      <p>Select a student to view their details and grades.</p>
+    </div>`;
+  document.getElementById('deleteBtn').style.display = 'none';
+}
+
+function renderDistribution(dist, total) {
+  const grades = ['A','B','C','D','F'];
+  const max = Math.max(...grades.map(g => dist[g] || 0), 1);
+  grades.forEach(g => {
+    const count = dist[g] || 0;
+    const pct = (count / max * 100).toFixed(1);
+    document.getElementById('bar'+g).style.width = pct + '%';
+    document.getElementById('cnt'+g).textContent = count;
+  });
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── Keyboard ──────────────────────────────────────────────────────────────────
+document.getElementById('newStudentName').addEventListener('keydown', e => { if(e.key==='Enter') addStudent(); });
+document.getElementById('gradeValue').addEventListener('keydown', e => { if(e.key==='Enter') addGrade(); });
+
+// ── Start ─────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
